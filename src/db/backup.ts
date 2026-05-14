@@ -22,6 +22,15 @@ const keyResultSchema = z.object({
   baselineYear: z.number().int(),
   targetValue: z.number().int(),
   fyfValue: z.number().int(),
+  budgetValue: z.number().int().optional(),
+  monthlyTargets: z.record(z.string(), z.number().int()).optional(),
+});
+
+const actualItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  value: z.number().int(),
+  note: z.string().optional(),
 });
 
 const actualEntrySchema = z.object({
@@ -31,6 +40,7 @@ const actualEntrySchema = z.object({
   periodMonth: z.number().int().min(1).max(12),
   value: z.number().int(),
   note: z.string().optional(),
+  items: z.array(actualItemSchema).optional(),
   createdAt: z.string(),
 });
 

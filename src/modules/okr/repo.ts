@@ -1,6 +1,7 @@
 import { db } from '@/db/client';
 import type {
   ActualEntry,
+  ActualItem,
   Direction,
   KeyResult,
   KrType,
@@ -25,6 +26,8 @@ export type KeyResultInput = {
   baselineYear: number;
   targetValue: number;
   fyfValue: number;
+  budgetValue?: number;
+  monthlyTargets?: Record<string, number>;
 };
 
 export type ActualEntryInput = {
@@ -33,6 +36,7 @@ export type ActualEntryInput = {
   periodMonth: number;
   value: number;
   note?: string;
+  items?: ActualItem[];
 };
 
 // ───────────────── Objectives ─────────────────
@@ -102,6 +106,30 @@ export async function deleteKeyResult(id: number): Promise<void> {
   });
 }
 
+/**
+ * Define (ou limpa, com `cents == null`) a meta mensal de um KR. Salva apenas
+ * o override; o default é `targetValue / 12` e fica implícito.
+ */
+export async function setMonthlyTarget(
+  keyResultId: number,
+  month: number,
+  cents: number | null,
+): Promise<void> {
+  await db.transaction('rw', db.keyResults, async () => {
+    const kr = await db.keyResults.get(keyResultId);
+    if (!kr) return;
+    const next: Record<string, number> = { ...(kr.monthlyTargets ?? {}) };
+    const key = String(month);
+    if (cents == null) {
+      delete next[key];
+    } else {
+      next[key] = cents;
+    }
+    const monthlyTargets = Object.keys(next).length === 0 ? undefined : next;
+    await db.keyResults.update(keyResultId, { monthlyTargets });
+  });
+}
+
 // ───────────────── Actual Entries ─────────────────
 
 export async function listActuals(
@@ -120,6 +148,10 @@ export async function listActuals(
 /**
  * UPSERT por (keyResultId, periodYear, periodMonth). Mantém no máximo
  * uma entrada por KR/mês — garantido pelo índice composto único no schema.
+ *
+ * Os campos `note` e `items` são atualizados apenas quando explicitamente
+ * presentes no input (usa `in` para distinguir "omitido" de "undefined").
+ * Passar `note: undefined` ou `items: undefined` remove o campo.
  */
 export async function upsertActual(input: ActualEntryInput): Promise<number> {
   return db.transaction('rw', db.actualEntries, async () => {
@@ -129,10 +161,10 @@ export async function upsertActual(input: ActualEntryInput): Promise<number> {
       .first();
 
     if (existing?.id != null) {
-      await db.actualEntries.update(existing.id, {
-        value: input.value,
-        note: input.note,
-      });
+      const changes: Partial<ActualEntry> = { value: input.value };
+      if ('note' in input) changes.note = input.note;
+      if ('items' in input) changes.items = input.items;
+      await db.actualEntries.update(existing.id, changes);
       return existing.id;
     }
     return db.actualEntries.add({

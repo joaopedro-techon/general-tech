@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { cellStatus, monthlyTargetFor } from './status';
+import type { KeyResult } from '@/db/schema';
+import { cellStatus, defaultMonthlyTarget, monthlyTargetFor, ytdTargetFor } from './status';
+
+function kr(over: Partial<KeyResult> = {}): KeyResult {
+  return {
+    id: 1,
+    objectiveId: 1,
+    title: 'KR',
+    krType: 'finops_aws',
+    unit: 'BRL',
+    direction: 'decrease',
+    baselineValue: 0,
+    baselineYear: 2025,
+    targetValue: 120_000_00,
+    fyfValue: 120_000_00,
+    ...over,
+  };
+}
 
 describe('status — cellStatus (direction: decrease)', () => {
   const target = 100_00; // R$ 100,00
@@ -45,9 +62,41 @@ describe('status — cellStatus (direction: increase)', () => {
   });
 });
 
-describe('status — monthlyTargetFor', () => {
+describe('status — defaultMonthlyTarget', () => {
   it('divide por 12 e arredonda', () => {
-    expect(monthlyTargetFor(120_000_00)).toBe(10_000_00);
-    expect(monthlyTargetFor(100)).toBe(8);
+    expect(defaultMonthlyTarget(120_000_00)).toBe(10_000_00);
+    expect(defaultMonthlyTarget(100)).toBe(8);
+  });
+});
+
+describe('status — monthlyTargetFor', () => {
+  it('sem overrides: devolve default (annual / 12)', () => {
+    const k = kr({ targetValue: 120_000_00 });
+    expect(monthlyTargetFor(k, 1)).toBe(10_000_00);
+    expect(monthlyTargetFor(k, 12)).toBe(10_000_00);
+  });
+
+  it('override em um mês: outros meses ficam no default', () => {
+    const k = kr({ targetValue: 120_000_00, monthlyTargets: { '3': 5_000_00 } });
+    expect(monthlyTargetFor(k, 3)).toBe(5_000_00);
+    expect(monthlyTargetFor(k, 4)).toBe(10_000_00);
+  });
+});
+
+describe('status — ytdTargetFor', () => {
+  it('soma metas mensais efetivas até N meses', () => {
+    const k = kr({ targetValue: 120_000_00 });
+    expect(ytdTargetFor(k, 1)).toBe(10_000_00);
+    expect(ytdTargetFor(k, 6)).toBe(60_000_00);
+    expect(ytdTargetFor(k, 12)).toBe(120_000_00);
+  });
+
+  it('considera overrides ao somar', () => {
+    const k = kr({
+      targetValue: 120_000_00,
+      monthlyTargets: { '1': 20_000_00, '2': 0 },
+    });
+    expect(ytdTargetFor(k, 2)).toBe(20_000_00);
+    expect(ytdTargetFor(k, 3)).toBe(20_000_00 + 10_000_00);
   });
 });

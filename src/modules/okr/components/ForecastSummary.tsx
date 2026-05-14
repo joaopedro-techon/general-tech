@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import type { KeyResult } from '@/db/schema';
-import { formatBRL } from '../lib/money';
+import { formatUnit } from '../lib/units';
 import { computeForecast, type ForecastStatus } from '../lib/forecast';
 import { useActuals } from '../hooks/useActuals';
 
@@ -55,10 +55,15 @@ export function ForecastSummary({ kr, year }: ForecastSummaryProps) {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label={`Baseline ${kr.baselineYear}`} value={formatBRL(kr.baselineValue)} />
-        <Stat label="Meta" value={formatBRL(kr.targetValue)} accent />
-        <Stat label="FYF" value={formatBRL(kr.fyfValue)} />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <Stat label={`Baseline ${kr.baselineYear}`} value={formatUnit(kr.baselineValue, kr.unit)} />
+        <Stat label="Meta" value={formatUnit(kr.targetValue, kr.unit)} accent />
+        <Stat
+          label="Orçado"
+          value={kr.budgetValue == null ? '—' : formatUnit(kr.budgetValue, kr.unit)}
+          hint={kr.budgetValue == null ? 'não cadastrado' : undefined}
+        />
+        <Stat label="FYF" value={formatUnit(kr.fyfValue, kr.unit)} />
         <StatusCard
           label={status.label}
           monthsWithData={forecast.monthsWithData}
@@ -71,7 +76,7 @@ export function ForecastSummary({ kr, year }: ForecastSummaryProps) {
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat
           label="YTD realizado"
-          value={formatBRL(forecast.ytdActual)}
+          value={formatUnit(forecast.ytdActual, kr.unit)}
           hint={
             forecast.monthsWithData === 0
               ? 'sem lançamentos'
@@ -80,7 +85,7 @@ export function ForecastSummary({ kr, year }: ForecastSummaryProps) {
         />
         <Stat
           label="Run-rate projetado"
-          value={forecast.runRate == null ? '—' : formatBRL(forecast.runRate)}
+          value={forecast.runRate == null ? '—' : formatUnit(forecast.runRate, kr.unit)}
           hint="YTD anualizado"
         />
         <Stat
@@ -88,7 +93,7 @@ export function ForecastSummary({ kr, year }: ForecastSummaryProps) {
           value={
             forecast.gapToTarget == null
               ? '—'
-              : `${forecast.gapToTarget > 0 ? '+' : forecast.gapToTarget < 0 ? '−' : ''}${formatBRL(Math.abs(forecast.gapToTarget))}`
+              : `${forecast.gapToTarget > 0 ? '+' : forecast.gapToTarget < 0 ? '−' : ''}${formatUnit(Math.abs(forecast.gapToTarget), kr.unit)}`
           }
           hint={
             kr.direction === 'decrease'

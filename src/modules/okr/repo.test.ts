@@ -142,6 +142,74 @@ describe('okr/repo — actual entries', () => {
     expect(list[0]?.value).toBe(200);
   });
 
+  it('upsert: items[] persistem e podem ser substituídos/limpos', async () => {
+    const { krId } = await fixtures();
+
+    // Cria com 2 itens
+    await upsertActual({
+      keyResultId: krId,
+      periodYear: 2026,
+      periodMonth: 7,
+      value: 100,
+      items: [
+        { id: 'a', name: 'X', value: 60 },
+        { id: 'b', name: 'Y', value: 40, note: 'extra' },
+      ],
+    });
+    let entry = (await listActuals(krId, 2026))[0];
+    expect(entry?.items).toHaveLength(2);
+    expect(entry?.items?.[1]?.note).toBe('extra');
+
+    // Atualiza substituindo items
+    await upsertActual({
+      keyResultId: krId,
+      periodYear: 2026,
+      periodMonth: 7,
+      value: 50,
+      items: [{ id: 'c', name: 'Z', value: 50 }],
+    });
+    entry = (await listActuals(krId, 2026))[0];
+    expect(entry?.items).toHaveLength(1);
+    expect(entry?.items?.[0]?.name).toBe('Z');
+
+    // Limpa items passando undefined explicitamente
+    await upsertActual({
+      keyResultId: krId,
+      periodYear: 2026,
+      periodMonth: 7,
+      value: 77,
+      items: undefined,
+    });
+    entry = (await listActuals(krId, 2026))[0];
+    expect(entry?.items).toBeUndefined();
+    expect(entry?.value).toBe(77);
+  });
+
+  it('upsert: campos omitidos no input preservam o que está salvo', async () => {
+    const { krId } = await fixtures();
+    await upsertActual({
+      keyResultId: krId,
+      periodYear: 2026,
+      periodMonth: 8,
+      value: 100,
+      note: 'nota original',
+      items: [{ id: 'a', name: 'X', value: 100 }],
+    });
+
+    // Inline edit: só value (sem mencionar note nem items)
+    await upsertActual({
+      keyResultId: krId,
+      periodYear: 2026,
+      periodMonth: 8,
+      value: 200,
+    });
+
+    const entry = (await listActuals(krId, 2026))[0];
+    expect(entry?.value).toBe(200);
+    expect(entry?.note).toBe('nota original');
+    expect(entry?.items).toHaveLength(1);
+  });
+
   it('lista ordenada por mês e filtrada por ano', async () => {
     const { krId } = await fixtures();
     await upsertActual({ keyResultId: krId, periodYear: 2026, periodMonth: 3, value: 30 });

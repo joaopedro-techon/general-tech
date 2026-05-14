@@ -45,11 +45,25 @@ describe('consolidated — computeConsolidatedFinops', () => {
       baseline: 0,
       target: 0,
       fyf: 0,
+      budget: 0,
+      krsWithBudget: 0,
       ytdActual: 0,
       runRate: null,
       gapToTarget: null,
       status: 'unknown',
     });
+  });
+
+  it('agrega orçado quando KRs FinOps têm budgetValue', () => {
+    const krs = [
+      kr({ id: 1, krType: 'finops_aws', targetValue: 100, budgetValue: 90 }),
+      kr({ id: 2, krType: 'finops_mainframe', targetValue: 200, budgetValue: 180 }),
+      kr({ id: 3, krType: 'finops_aws', targetValue: 50 }), // sem orçado
+    ];
+    const r = computeConsolidatedFinops(krs, {});
+    expect(r.budget).toBe(270);
+    expect(r.krsWithBudget).toBe(2);
+    expect(r.totalKrs).toBe(3);
   });
 
   it('ignora KRs custom no agregado', () => {

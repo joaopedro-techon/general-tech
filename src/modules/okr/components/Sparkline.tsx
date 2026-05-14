@@ -17,6 +17,7 @@ export function Sparkline({ kr, year }: SparklineProps) {
     actuals: entries,
     targetCents: kr.targetValue,
     fyfCents: kr.fyfValue,
+    budgetCents: kr.budgetValue,
   });
 
   return (

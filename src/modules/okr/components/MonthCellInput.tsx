@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import type { CellStatus } from '../lib/status';
-import { formatNumberBR, parseToCents } from '../lib/money';
+import { parseToCents } from '../lib/money';
+import { formatUnitNumber } from '../lib/units';
 
 type MonthCellInputProps = {
   valueCents: number | null;
   status: CellStatus;
+  unit: string;
   onCommit: (cents: number | null) => Promise<void>;
+  className?: string;
+  align?: 'left' | 'right';
 };
 
 const STATUS_RING: Record<CellStatus, string> = {
@@ -16,18 +20,24 @@ const STATUS_RING: Record<CellStatus, string> = {
   neutral: 'ring-1 ring-brand-navy/10 bg-brand-white',
 };
 
-export function MonthCellInput({ valueCents, status, onCommit }: MonthCellInputProps) {
-  const [text, setText] = useState(valueCents == null ? '' : formatNumberBR(valueCents));
+export function MonthCellInput({
+  valueCents,
+  status,
+  unit,
+  onCommit,
+  className,
+  align = 'right',
+}: MonthCellInputProps) {
+  const [text, setText] = useState(valueCents == null ? '' : formatUnitNumber(valueCents, unit));
   const [invalid, setInvalid] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const focused = useRef(false);
 
-  // Sincroniza com mudanças externas (ex.: outra aba, reseed) quando o usuário não está editando.
   useEffect(() => {
     if (focused.current) return;
-    setText(valueCents == null ? '' : formatNumberBR(valueCents));
+    setText(valueCents == null ? '' : formatUnitNumber(valueCents, unit));
     setInvalid(false);
-  }, [valueCents]);
+  }, [valueCents, unit]);
 
   async function commit() {
     const trimmed = text.trim();
@@ -42,7 +52,7 @@ export function MonthCellInput({ valueCents, status, onCommit }: MonthCellInputP
       return;
     }
     setInvalid(false);
-    setText(formatNumberBR(cents));
+    setText(formatUnitNumber(cents, unit));
     if (cents !== valueCents) await onCommit(cents);
   }
 
@@ -65,7 +75,7 @@ export function MonthCellInput({ valueCents, status, onCommit }: MonthCellInputP
         if (e.key === 'Enter') {
           e.currentTarget.blur();
         } else if (e.key === 'Escape') {
-          setText(valueCents == null ? '' : formatNumberBR(valueCents));
+          setText(valueCents == null ? '' : formatUnitNumber(valueCents, unit));
           setInvalid(false);
           e.currentTarget.blur();
         }
@@ -73,8 +83,10 @@ export function MonthCellInput({ valueCents, status, onCommit }: MonthCellInputP
       inputMode="decimal"
       placeholder="—"
       className={clsx(
-        'w-full rounded-md px-2 py-1.5 text-right text-sm tabular-nums transition focus:outline-none focus:ring-2 focus:ring-brand-orange/40',
+        'w-full rounded-md px-2 py-1.5 text-sm tabular-nums transition focus:outline-none focus:ring-2 focus:ring-brand-orange/40',
+        align === 'right' ? 'text-right' : 'text-left',
         invalid ? 'ring-1 ring-brand-danger bg-brand-danger/10' : STATUS_RING[status],
+        className,
       )}
     />
   );

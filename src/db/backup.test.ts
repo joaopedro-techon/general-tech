@@ -73,6 +73,41 @@ describe('backup — roundtrip', () => {
   });
 });
 
+describe('backup — items dentro de actualEntries', () => {
+  it('roundtrip preserva items[] com nome/valor/observação', async () => {
+    const objId = await upsertObjective({ title: 'O', year: 2026, owner: 'x' });
+    const krId = await upsertKeyResult({
+      objectiveId: objId,
+      title: 'KR',
+      krType: 'finops_aws',
+      unit: 'BRL',
+      direction: 'decrease',
+      baselineValue: 100_00,
+      baselineYear: 2025,
+      targetValue: 80_00,
+      fyfValue: 90_00,
+    });
+    await upsertActual({
+      keyResultId: krId,
+      periodYear: 2026,
+      periodMonth: 1,
+      value: 30_00,
+      items: [
+        { id: 'a', name: 'EC2', value: 20_00, note: 'reserva' },
+        { id: 'b', name: 'S3', value: 10_00 },
+      ],
+    });
+
+    const backup = await buildBackup();
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed.actualEntries[0]?.items).toEqual([
+      { id: 'a', name: 'EC2', value: 20_00, note: 'reserva' },
+      { id: 'b', name: 'S3', value: 10_00 },
+    ]);
+    expect(parsed.actualEntries[0]?.value).toBe(30_00);
+  });
+});
+
 describe('backup — parseBackup validação', () => {
   it('rejeita versão inválida', () => {
     expect(() =>

@@ -14,6 +14,10 @@ export type ConsolidatedFinops = {
   baseline: number;
   target: number;
   fyf: number;
+  /** Soma dos orçados dos KRs FinOps que têm `budgetValue` definido (centavos). */
+  budget: number;
+  /** Quantos dos KRs FinOps têm orçado cadastrado. */
+  krsWithBudget: number;
   ytdActual: number;
   /** Soma das projeções (run-rate) dos KRs com dados, em centavos. `null` se nenhum KR tem dados. */
   runRate: number | null;
@@ -42,6 +46,8 @@ export function computeConsolidatedFinops(
       baseline: 0,
       target: 0,
       fyf: 0,
+      budget: 0,
+      krsWithBudget: 0,
       ytdActual: 0,
       runRate: null,
       gapToTarget: null,
@@ -52,6 +58,8 @@ export function computeConsolidatedFinops(
   let baseline = 0;
   let target = 0;
   let fyf = 0;
+  let budget = 0;
+  let krsWithBudget = 0;
   let ytdActual = 0;
   let runRateSum = 0;
   let krsWithData = 0;
@@ -60,6 +68,10 @@ export function computeConsolidatedFinops(
     baseline += kr.baselineValue;
     target += kr.targetValue;
     fyf += kr.fyfValue;
+    if (kr.budgetValue != null) {
+      budget += kr.budgetValue;
+      krsWithBudget++;
+    }
 
     const actuals = (kr.id != null ? actualsByKr[kr.id] : undefined) ?? [];
     const f = computeForecast({
@@ -81,6 +93,8 @@ export function computeConsolidatedFinops(
       baseline,
       target,
       fyf,
+      budget,
+      krsWithBudget,
       ytdActual: 0,
       runRate: null,
       gapToTarget: null,
@@ -100,6 +114,8 @@ export function computeConsolidatedFinops(
     baseline,
     target,
     fyf,
+    budget,
+    krsWithBudget,
     ytdActual,
     runRate: runRateSum,
     gapToTarget: gap,

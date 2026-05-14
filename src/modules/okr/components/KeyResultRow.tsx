@@ -1,6 +1,6 @@
 import { Button } from '@/ui/Button';
 import type { KeyResult } from '@/db/schema';
-import { formatBRL } from '../lib/money';
+import { formatUnit } from '../lib/units';
 
 const TYPE_LABEL: Record<KeyResult['krType'], string> = {
   finops_aws: 'AWS',
@@ -16,8 +16,7 @@ type KeyResultRowProps = {
 };
 
 export function KeyResultRow({ kr, onOpen, onEdit, onDelete }: KeyResultRowProps) {
-  const isBRL = kr.unit === 'BRL';
-  const fmt = (v: number) => (isBRL ? formatBRL(v) : `${v / 100} ${kr.unit}`);
+  const fmt = (v: number) => formatUnit(v, kr.unit);
 
   return (
     <div className="flex items-center justify-between gap-4 rounded-lg border border-brand-navy/10 bg-brand-white px-4 py-3 transition hover:border-brand-orange/30 hover:bg-brand-cream/30">
@@ -34,6 +33,7 @@ export function KeyResultRow({ kr, onOpen, onEdit, onDelete }: KeyResultRowProps
           <p className="mt-0.5 text-xs text-brand-navy-soft">
             Baseline {kr.baselineYear}: {fmt(kr.baselineValue)} · Meta {fmt(kr.targetValue)} · FYF{' '}
             {fmt(kr.fyfValue)}
+            {kr.budgetValue != null && <> · Orçado {fmt(kr.budgetValue)}</>}
           </p>
         </div>
       </button>

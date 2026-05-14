@@ -11,7 +11,7 @@ import {
 import type { KeyResult } from '@/db/schema';
 import { useActuals } from '../hooks/useActuals';
 import { buildChartData } from '../lib/forecast';
-import { formatBRL } from '../lib/money';
+import { formatUnit, formatUnitCompact } from '../lib/units';
 
 type ForecastChartProps = {
   kr: KeyResult;
@@ -28,7 +28,9 @@ export function ForecastChart({ kr, year }: ForecastChartProps) {
     actuals: entries,
     targetCents: kr.targetValue,
     fyfCents: kr.fyfValue,
+    budgetCents: kr.budgetValue,
   });
+  const hasBudget = kr.budgetValue != null;
 
   return (
     <div className="rounded-2xl bg-brand-white p-6 shadow-sm ring-1 ring-brand-navy/5">
@@ -50,16 +52,16 @@ export function ForecastChart({ kr, year }: ForecastChartProps) {
               tickLine={false}
             />
             <YAxis
-              tickFormatter={(v: number) => compactBRL(v)}
+              tickFormatter={(v: number) => formatUnitCompact(v, kr.unit)}
               tick={{ fill: BRAND_NAVY_SOFT, fontSize: 12 }}
               axisLine={{ stroke: '#00304920' }}
               tickLine={false}
-              width={70}
+              width={80}
             />
             <Tooltip
               formatter={(value: number | string | Array<number | string>) => {
                 if (typeof value !== 'number') return ['—', ''];
-                return [formatBRL(value), ''];
+                return [formatUnit(value, kr.unit), ''];
               }}
               labelFormatter={(label: string) => `Acumulado até ${label}`}
               contentStyle={{
@@ -92,6 +94,18 @@ export function ForecastChart({ kr, year }: ForecastChartProps) {
               dot={false}
               activeDot={{ r: 4 }}
             />
+            {hasBudget && (
+              <Line
+                type="monotone"
+                dataKey="budget"
+                name="Orçado"
+                stroke={BRAND_NAVY_SOFT}
+                strokeWidth={1.5}
+                strokeDasharray="2 3"
+                dot={false}
+                activeDot={{ r: 4 }}
+              />
+            )}
             <Line
               type="monotone"
               dataKey="actual"
@@ -107,14 +121,4 @@ export function ForecastChart({ kr, year }: ForecastChartProps) {
       </div>
     </div>
   );
-}
-
-const COMPACT_BRL = new Intl.NumberFormat('pt-BR', {
-  notation: 'compact',
-  compactDisplay: 'short',
-  maximumFractionDigits: 1,
-});
-
-function compactBRL(cents: number): string {
-  return `R$ ${COMPACT_BRL.format(cents / 100)}`;
 }

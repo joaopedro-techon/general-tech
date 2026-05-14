@@ -1,8 +1,8 @@
 import clsx from 'clsx';
 import type { ActualEntry, KeyResult } from '@/db/schema';
-import { computeConsolidatedFinops } from '../lib/consolidated';
+import { computeConsolidatedFinops, isFinops } from '../lib/consolidated';
 import type { ForecastStatus } from '../lib/forecast';
-import { formatBRL } from '../lib/money';
+import { formatUnit } from '../lib/units';
 
 type FinopsConsolidatedProps = {
   krs: KeyResult[];
@@ -42,13 +42,17 @@ const STATUS_META: Record<
 
 export function FinopsConsolidated({ krs, actualsByKr, year }: FinopsConsolidatedProps) {
   const c = computeConsolidatedFinops(krs, actualsByKr);
-
   if (c.totalKrs === 0) return null;
+
+  const finopsKrs = krs.filter(isFinops);
+  const unit = finopsKrs[0]?.unit ?? 'BRL';
+  const mixedUnits = finopsKrs.some((k) => k.unit !== unit);
 
   const status = STATUS_META[c.status];
   const gapSign =
     c.gapToTarget == null ? '' : c.gapToTarget > 0 ? '+' : c.gapToTarget < 0 ? '−' : '';
   const gapAbs = c.gapToTarget == null ? null : Math.abs(c.gapToTarget);
+  const fmt = (v: number) => formatUnit(v, unit);
 
   return (
     <section
@@ -68,6 +72,11 @@ export function FinopsConsolidated({ krs, actualsByKr, year }: FinopsConsolidate
           <p className="mt-0.5 text-xs text-brand-navy-soft">
             {c.krsWithData} de {c.totalKrs} KR{c.totalKrs === 1 ? '' : 's'} com lançamentos
           </p>
+          {mixedUnits && (
+            <p className="mt-1 text-[11px] text-brand-orange">
+              Atenção: KRs FinOps usam unidades diferentes — totais mostrados em {unit}.
+            </p>
+          )}
         </div>
         <div
           className={clsx(
@@ -81,13 +90,24 @@ export function FinopsConsolidated({ krs, actualsByKr, year }: FinopsConsolidate
         </div>
       </header>
 
-      <dl className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Stat label="Baseline" value={formatBRL(c.baseline)} />
-        <Stat label="Meta" value={formatBRL(c.target)} accent />
-        <Stat label="FYF" value={formatBRL(c.fyf)} />
+      <dl className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <Stat label="Baseline" value={fmt(c.baseline)} />
+        <Stat label="Meta" value={fmt(c.target)} accent />
+        <Stat
+          label="Orçado"
+          value={c.krsWithBudget === 0 ? '—' : fmt(c.budget)}
+          hint={
+            c.krsWithBudget === 0
+              ? 'sem orçado'
+              : c.krsWithBudget === c.totalKrs
+                ? undefined
+                : `${c.krsWithBudget}/${c.totalKrs} KR`
+          }
+        />
+        <Stat label="FYF" value={fmt(c.fyf)} />
         <Stat
           label="YTD"
-          value={c.krsWithData === 0 ? '—' : formatBRL(c.ytdActual)}
+          value={c.krsWithData === 0 ? '—' : fmt(c.ytdActual)}
           hint={
             c.krsWithData === 0
               ? 'sem lançamentos'
@@ -96,11 +116,11 @@ export function FinopsConsolidated({ krs, actualsByKr, year }: FinopsConsolidate
         />
         <Stat
           label="Run-rate"
-          value={c.runRate == null ? '—' : formatBRL(c.runRate)}
+          value={c.runRate == null ? '—' : fmt(c.runRate)}
           hint={
             gapAbs == null
               ? 'YTD anualizado'
-              : `gap ${gapSign}${formatBRL(gapAbs)} vs. meta`
+              : `gap ${gapSign}${fmt(gapAbs)} vs. meta`
           }
           danger={c.status === 'risk'}
         />

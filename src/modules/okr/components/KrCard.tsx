@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import type { KeyResult, Objective } from '@/db/schema';
 import { useActuals } from '../hooks/useActuals';
 import { computeForecast, type ForecastStatus } from '../lib/forecast';
-import { formatBRL } from '../lib/money';
+import { formatUnit } from '../lib/units';
 import { Sparkline } from './Sparkline';
 
 const TYPE_LABEL = {
@@ -87,11 +87,11 @@ export function KrCard({ kr, objective, year, onOpen }: KrCardProps) {
       <Sparkline kr={kr} year={year} />
 
       <dl className="grid grid-cols-3 gap-2 text-xs">
-        <Stat label="YTD" value={formatBRL(forecast.ytdActual)} />
-        <Stat label="Meta" value={formatBRL(kr.targetValue)} />
+        <Stat label="YTD" value={formatUnit(forecast.ytdActual, kr.unit)} />
+        <Stat label="Meta" value={formatUnit(kr.targetValue, kr.unit)} />
         <Stat
           label="Run-rate"
-          value={forecast.runRate == null ? '—' : formatBRL(forecast.runRate)}
+          value={forecast.runRate == null ? '—' : formatUnit(forecast.runRate, kr.unit)}
         />
       </dl>
     </button>

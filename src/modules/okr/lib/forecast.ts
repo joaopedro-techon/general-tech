@@ -63,6 +63,8 @@ export type ChartPoint = {
   actual: number | null;
   /** FYF acumulado (centavos) — sempre presente. */
   fyf: number;
+  /** Orçado acumulado (centavos) — `null` se o KR não tem orçado cadastrado. */
+  budget: number | null;
 };
 
 const MONTH_LABELS = [
@@ -74,13 +76,16 @@ export function buildChartData({
   actuals,
   targetCents,
   fyfCents,
+  budgetCents,
 }: {
   actuals: ActualEntry[];
   targetCents: number;
   fyfCents: number;
+  budgetCents?: number | null;
 }): ChartPoint[] {
   const monthlyTarget = targetCents / 12;
   const monthlyFyf = fyfCents / 12;
+  const monthlyBudget = budgetCents == null ? null : budgetCents / 12;
 
   const byMonth: Record<number, number> = {};
   for (const e of actuals) byMonth[e.periodMonth] = e.value;
@@ -96,6 +101,7 @@ export function buildChartData({
       target: Math.round(monthlyTarget * m),
       actual: monthValue != null ? runningActual : null,
       fyf: Math.round(monthlyFyf * m),
+      budget: monthlyBudget == null ? null : Math.round(monthlyBudget * m),
     };
   });
 }

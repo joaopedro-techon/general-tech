@@ -1,4 +1,4 @@
-import type { Direction } from '@/db/schema';
+import type { Direction, KeyResult } from '@/db/schema';
 
 export type CellStatus = 'on_target' | 'attention' | 'risk' | 'neutral';
 
@@ -30,10 +30,30 @@ export function cellStatus(
   return 'risk';
 }
 
-/**
- * Meta mensal default = meta anual / 12 (em centavos, arredondada).
- * Em fases futuras poderá ser por mês.
- */
-export function monthlyTargetFor(annualTargetCents: number): number {
+/** Meta mensal default (sem override) = meta anual / 12, arredondada. */
+export function defaultMonthlyTarget(annualTargetCents: number): number {
   return Math.round(annualTargetCents / 12);
+}
+
+/**
+ * Meta mensal efetiva: usa o override em `kr.monthlyTargets[month]` se existir;
+ * caso contrário, devolve o default `targetValue / 12`.
+ */
+export function monthlyTargetFor(
+  kr: Pick<KeyResult, 'targetValue' | 'monthlyTargets'>,
+  month: number,
+): number {
+  const override = kr.monthlyTargets?.[String(month)];
+  if (typeof override === 'number') return override;
+  return defaultMonthlyTarget(kr.targetValue);
+}
+
+/** Soma das metas mensais efetivas para o ano (substitui `targetValue` em YTD). */
+export function ytdTargetFor(
+  kr: Pick<KeyResult, 'targetValue' | 'monthlyTargets'>,
+  monthsCount: number,
+): number {
+  let total = 0;
+  for (let m = 1; m <= monthsCount; m++) total += monthlyTargetFor(kr, m);
+  return total;
 }
