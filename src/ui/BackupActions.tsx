@@ -6,8 +6,19 @@ import {
   downloadBackup,
   parseBackup,
   restoreBackup,
+  type BackupSummary,
 } from '@/db/backup';
 import { useBackupStore } from '@/db/backupStore';
+
+function summaryLine(s: BackupSummary): string {
+  const parts = [
+    `${s.objectives} objetivo(s)`,
+    `${s.keyResults} KR(s)`,
+    `${s.actualEntries} lançamento(s)`,
+  ];
+  if (s.tasks > 0) parts.push(`${s.tasks} tarefa(s)`);
+  return parts.join(', ') + '.';
+}
 
 export function BackupActions() {
   const markExported = useBackupStore((s) => s.markExported);
@@ -19,7 +30,13 @@ export function BackupActions() {
       downloadBackup(backup);
       markExported(backup.exportedAt);
       toast.success('Backup exportado', {
-        description: `${backup.objectives.length} objetivo(s), ${backup.keyResults.length} KR(s), ${backup.actualEntries.length} lançamento(s).`,
+        description: summaryLine({
+          objectives: backup.objectives.length,
+          keyResults: backup.keyResults.length,
+          actualEntries: backup.actualEntries.length,
+          tasks: backup.tasks.length,
+          taskKrLinks: backup.taskKrs.length,
+        }),
       });
     } catch (err) {
       toast.error('Falha ao exportar', {
@@ -38,7 +55,7 @@ export function BackupActions() {
     if (!file) return;
     if (
       !window.confirm(
-        'Importar este arquivo vai substituir TODOS os dados atuais (objetivos, KRs e lançamentos). Continuar?',
+        'Importar este arquivo vai substituir TODOS os dados atuais (objetivos, KRs, lançamentos e tarefas). Continuar?',
       )
     ) {
       return;
@@ -48,7 +65,7 @@ export function BackupActions() {
       const backup = parseBackup(text);
       const summary = await restoreBackup(backup);
       toast.success('Backup importado', {
-        description: `${summary.objectives} objetivo(s), ${summary.keyResults} KR(s), ${summary.actualEntries} lançamento(s).`,
+        description: summaryLine(summary),
       });
     } catch (err) {
       toast.error('Falha ao importar', {

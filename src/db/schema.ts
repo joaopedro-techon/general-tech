@@ -57,10 +57,42 @@ export type ActualEntry = {
   createdAt: string;
 };
 
+export type Task = {
+  id?: number;
+  name: string;
+  description?: string;
+  /** ISO 'YYYY-MM-DD'. Opcional — tarefa pode ser planejada sem datar. */
+  startDate?: string;
+  /** ISO 'YYYY-MM-DD'. Sem prazo, nunca fica ATRASADA. */
+  dueDate?: string;
+  /** ISO 'YYYY-MM-DD'. Presença = CONCLUÍDA. */
+  completedAt?: string;
+  /** ISO 'YYYY-MM-DD'. Presença = CANCELADA (obriga `cancelReason`). */
+  cancelledAt?: string;
+  /** Obrigatório quando `cancelledAt` está presente. */
+  cancelReason?: string;
+  owner: string;
+  createdAt: string;
+};
+
+/**
+ * Vínculo M:N tarefa↔KR. O `expectedSaving` mora aqui (não na Task) porque
+ * "saving esperado herda do KR": é por-link, na unidade daquele KR (centavos).
+ * Tarefa sem vínculo simplesmente não tem saving estimado.
+ */
+export type TaskKr = {
+  id?: number;
+  taskId: number;
+  keyResultId: number;
+  expectedSaving?: number;
+};
+
 export class GerenciaDB extends Dexie {
   objectives!: Table<Objective, number>;
   keyResults!: Table<KeyResult, number>;
   actualEntries!: Table<ActualEntry, number>;
+  tasks!: Table<Task, number>;
+  taskKrs!: Table<TaskKr, number>;
 
   constructor() {
     super('gerencia');
@@ -68,6 +100,10 @@ export class GerenciaDB extends Dexie {
       objectives: '++id, year, owner',
       keyResults: '++id, objectiveId, krType',
       actualEntries: '++id, &[keyResultId+periodYear+periodMonth], keyResultId',
+    });
+    this.version(2).stores({
+      tasks: '++id, owner, dueDate, completedAt, cancelledAt, createdAt',
+      taskKrs: '++id, &[taskId+keyResultId], taskId, keyResultId',
     });
   }
 }

@@ -11,11 +11,12 @@ import { KeyResultPage } from './KeyResultPage';
 
 type OkrPageProps = {
   year: number;
+  onNavigateToTasks: (krId: number) => void;
 };
 
 type View = 'overview' | 'manage';
 
-export function OkrPage({ year }: OkrPageProps) {
+export function OkrPage({ year, onNavigateToTasks }: OkrPageProps) {
   const { objectives, krs, objectivesById, actualsByKr } = useYearOverview(year);
   const [view, setView] = useState<View>('overview');
   const [modalOpen, setModalOpen] = useState(false);
@@ -71,6 +72,7 @@ export function OkrPage({ year }: OkrPageProps) {
         keyResultId={selectedKrId}
         year={year}
         onBack={() => setSelectedKrId(null)}
+        onNavigateToTasks={onNavigateToTasks}
       />
     );
   }

@@ -4,6 +4,7 @@ import { getKeyResult, getObjective } from '../repo';
 import { MonthlyGrid } from '../components/MonthlyGrid';
 import { ForecastSummary } from '../components/ForecastSummary';
 import { ForecastChart } from '../components/ForecastChart';
+import { LinkedTasksSection } from '../tasks/components/LinkedTasksSection';
 
 const TYPE_LABEL = {
   finops_aws: 'FinOps · AWS',
@@ -20,9 +21,15 @@ type KeyResultPageProps = {
   keyResultId: number;
   year: number;
   onBack: () => void;
+  onNavigateToTasks: (krId: number) => void;
 };
 
-export function KeyResultPage({ keyResultId, year, onBack }: KeyResultPageProps) {
+export function KeyResultPage({
+  keyResultId,
+  year,
+  onBack,
+  onNavigateToTasks,
+}: KeyResultPageProps) {
   const kr = useLiveQuery(() => getKeyResult(keyResultId), [keyResultId]);
   const objective = useLiveQuery(
     () => (kr?.objectiveId == null ? undefined : getObjective(kr.objectiveId)),
@@ -75,6 +82,11 @@ export function KeyResultPage({ keyResultId, year, onBack }: KeyResultPageProps)
       <ForecastChart kr={kr} year={year} />
 
       <MonthlyGrid kr={kr} year={year} />
+
+      <LinkedTasksSection
+        keyResultId={keyResultId}
+        onNavigateToTasks={onNavigateToTasks}
+      />
     </div>
   );
 }

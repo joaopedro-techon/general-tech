@@ -64,6 +64,7 @@ export async function deleteObjective(id: number): Promise<void> {
     db.objectives,
     db.keyResults,
     db.actualEntries,
+    db.taskKrs,
     async () => {
       const krIds = (
         await db.keyResults.where('objectiveId').equals(id).toArray()
@@ -73,6 +74,7 @@ export async function deleteObjective(id: number): Promise<void> {
 
       if (krIds.length > 0) {
         await db.actualEntries.where('keyResultId').anyOf(krIds).delete();
+        await db.taskKrs.where('keyResultId').anyOf(krIds).delete();
         await db.keyResults.bulkDelete(krIds);
       }
       await db.objectives.delete(id);
@@ -100,10 +102,17 @@ export async function upsertKeyResult(input: KeyResultInput): Promise<number> {
 }
 
 export async function deleteKeyResult(id: number): Promise<void> {
-  await db.transaction('rw', db.keyResults, db.actualEntries, async () => {
-    await db.actualEntries.where('keyResultId').equals(id).delete();
-    await db.keyResults.delete(id);
-  });
+  await db.transaction(
+    'rw',
+    db.keyResults,
+    db.actualEntries,
+    db.taskKrs,
+    async () => {
+      await db.actualEntries.where('keyResultId').equals(id).delete();
+      await db.taskKrs.where('keyResultId').equals(id).delete();
+      await db.keyResults.delete(id);
+    },
+  );
 }
 
 /**

@@ -1,27 +1,53 @@
 import clsx from 'clsx';
 
 export type ModuleKey = 'okr' | '1on1' | 'roadmap' | 'riscos';
+export type OkrSubmodule = 'overview' | 'tasks';
 
-type ModuleItem = {
-  key: ModuleKey;
+type LeafModule = {
+  kind: 'flat';
+  key: Exclude<ModuleKey, 'okr'>;
   label: string;
   enabled: boolean;
   hint?: string;
 };
 
-const MODULES: ModuleItem[] = [
-  { key: 'okr', label: 'OKR', enabled: true },
-  { key: '1on1', label: '1:1', enabled: false, hint: 'em breve' },
-  { key: 'roadmap', label: 'Roadmap', enabled: false, hint: 'em breve' },
-  { key: 'riscos', label: 'Riscos', enabled: false, hint: 'em breve' },
+type GroupModule = {
+  kind: 'group';
+  key: 'okr';
+  label: string;
+  enabled: true;
+  children: { key: OkrSubmodule; label: string }[];
+};
+
+const MODULES: (LeafModule | GroupModule)[] = [
+  {
+    kind: 'group',
+    key: 'okr',
+    label: 'OKR',
+    enabled: true,
+    children: [
+      { key: 'overview', label: 'Visão geral' },
+      { key: 'tasks', label: 'Tarefas' },
+    ],
+  },
+  { kind: 'flat', key: '1on1', label: '1:1', enabled: false, hint: 'em breve' },
+  { kind: 'flat', key: 'roadmap', label: 'Roadmap', enabled: false, hint: 'em breve' },
+  { kind: 'flat', key: 'riscos', label: 'Riscos', enabled: false, hint: 'em breve' },
 ];
 
 type SidebarProps = {
-  active: ModuleKey;
-  onSelect: (key: ModuleKey) => void;
+  activeModule: ModuleKey;
+  activeOkrSubmodule: OkrSubmodule;
+  onSelectModule: (key: ModuleKey) => void;
+  onSelectOkrSubmodule: (key: OkrSubmodule) => void;
 };
 
-export function Sidebar({ active, onSelect }: SidebarProps) {
+export function Sidebar({
+  activeModule,
+  activeOkrSubmodule,
+  onSelectModule,
+  onSelectOkrSubmodule,
+}: SidebarProps) {
   return (
     <aside className="flex w-60 shrink-0 flex-col bg-brand-navy text-brand-white">
       <div className="flex h-16 items-center px-6">
@@ -31,13 +57,45 @@ export function Sidebar({ active, onSelect }: SidebarProps) {
 
       <nav className="flex flex-1 flex-col gap-1 px-3 py-4">
         {MODULES.map((m) => {
-          const isActive = m.key === active;
+          if (m.kind === 'group') {
+            return (
+              <div key={m.key} className="flex flex-col gap-0.5">
+                <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-white/50">
+                  {m.label}
+                </div>
+                {m.children.map((c) => {
+                  const isActive =
+                    activeModule === m.key && activeOkrSubmodule === c.key;
+                  return (
+                    <button
+                      key={c.key}
+                      type="button"
+                      onClick={() => {
+                        onSelectModule(m.key);
+                        onSelectOkrSubmodule(c.key);
+                      }}
+                      className={clsx(
+                        'mx-1 flex items-center rounded-lg px-3 py-2 text-left text-sm transition',
+                        isActive
+                          ? 'bg-brand-orange text-brand-navy font-medium'
+                          : 'text-brand-white/90 hover:bg-white/5',
+                      )}
+                    >
+                      <span>{c.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          }
+
+          const isActive = m.key === activeModule;
           return (
             <button
               key={m.key}
               type="button"
               disabled={!m.enabled}
-              onClick={() => m.enabled && onSelect(m.key)}
+              onClick={() => m.enabled && onSelectModule(m.key)}
               className={clsx(
                 'flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition',
                 m.enabled && isActive && 'bg-brand-orange text-brand-navy font-medium',
